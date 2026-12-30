@@ -1,32 +1,32 @@
 using UnityEngine;
-using System.Collections.Generic; // Para usar Dicionários
+using System;
+using System.Collections.Generic;
 
 public class PlayerAmmoInventory : MonoBehaviour
 {
-    // Dicionário para guardar munição por TIPO de arma
-    // Ex: [Pistol] = 10, [AR] = 60...
     private Dictionary<WeaponType, int> ammoPouch = new Dictionary<WeaponType, int>();
 
     void Awake()
     {
-        // Inicializa o bolso com 0 para todas as armas
-        ammoPouch.Add(WeaponType.Pistol, 0);
-        ammoPouch.Add(WeaponType.AssaultRifle, 0);
-        ammoPouch.Add(WeaponType.Shotgun, 0);
+        EnsureAllTypes();
     }
 
-    // Método para ADICIONAR munição (Vem da Caixa)
-    public void AddAmmo(WeaponType type, int amount)
+    private void EnsureAllTypes()
     {
-        if (ammoPouch.ContainsKey(type))
+        foreach (WeaponType type in Enum.GetValues(typeof(WeaponType)))
         {
-            ammoPouch[type] += amount;
-            Debug.Log($"Guardou {amount} balas de {type}. Total no bolso: {ammoPouch[type]}");
+            if (!ammoPouch.ContainsKey(type))
+                ammoPouch.Add(type, 0);
         }
     }
 
-    // Método para GASTAR munição (Vem da Recarga da Arma)
-    // Retorna quantas balas conseguiu entregar
+    public void AddAmmo(WeaponType type, int amount)
+    {
+        EnsureAllTypes();
+        ammoPouch[type] += amount;
+        Debug.Log($"Guardou {amount} balas de {type}. Total no bolso: {ammoPouch[type]}");
+    }
+
     public int TakeAmmo(WeaponType type, int amountWanted)
     {
         if (!ammoPouch.ContainsKey(type)) return 0;
@@ -36,16 +36,15 @@ public class PlayerAmmoInventory : MonoBehaviour
         if (currentReserve >= amountWanted)
         {
             ammoPouch[type] -= amountWanted;
-            return amountWanted; // Entregou tudo que pediu
+            return amountWanted;
         }
         else
         {
-            ammoPouch[type] = 0; // Zerou o bolso
-            return currentReserve; // Entregou só o que tinha
+            ammoPouch[type] = 0;
+            return currentReserve;
         }
     }
 
-    // Método para CONSULTAR (Para UI ou Debug)
     public int GetAmmoCount(WeaponType type)
     {
         return ammoPouch.ContainsKey(type) ? ammoPouch[type] : 0;

@@ -2,14 +2,10 @@ using UnityEngine;
 
 public class WeaponInventory : MonoBehaviour
 {
-    // [HideInInspector] evita que o Unity tente desenhar o array e cause o erro
-    // Se você precisar ver o debug, remova essa linha, mas saiba que o erro é visual.
-    //[HideInInspector]
     public WeaponController[] weaponSlots = new WeaponController[3];
 
     void Start()
     {
-        // Garante que o array existe e tem 3 espaços vazios
         if (weaponSlots == null || weaponSlots.Length != 3)
         {
             weaponSlots = new WeaponController[3];
@@ -18,7 +14,6 @@ public class WeaponInventory : MonoBehaviour
 
     void Update()
     {
-        // Teclas 1, 2, 3
         if (Input.GetKeyDown(KeyCode.Alpha1)) EquipWeapon(0);
         if (Input.GetKeyDown(KeyCode.Alpha2)) EquipWeapon(1);
         if (Input.GetKeyDown(KeyCode.Alpha3)) EquipWeapon(2);
@@ -26,45 +21,74 @@ public class WeaponInventory : MonoBehaviour
 
     public void EquipWeapon(int index)
     {
-        // Se o slot estiver vazio, não faz nada
+        if (index < 0 || index >= weaponSlots.Length) return;
         if (weaponSlots[index] == null) return;
 
-        // Desativa todas as armas
         foreach (var w in weaponSlots)
         {
             if (w != null) w.gameObject.SetActive(false);
         }
 
-        // Ativa a escolhida
         weaponSlots[index].gameObject.SetActive(true);
     }
 
     public void CollectWeapon(WeaponController newWeapon)
     {
-        int slotIndex = (int)newWeapon.weaponType;
+        if (newWeapon == null) return;
+        if (weaponSlots == null || weaponSlots.Length == 0)
+            weaponSlots = new WeaponController[3];
 
-        // Se já tem arma no slot, substitui (a lógica antiga é destruída ou jogada fora)
+        int slotIndex = ResolveTargetSlot(newWeapon);
+        WeaponController existing = weaponSlots[slotIndex];
+        if (existing != null && existing != newWeapon)
+        {
+            existing.PerformDrop(transform.position + Vector3.down * 1.15f);
+        }
+
         weaponSlots[slotIndex] = newWeapon;
 
-        // Configuração Visual (Traz para a mão)
         newWeapon.transform.SetParent(transform);
         newWeapon.transform.localPosition = Vector3.zero;
         newWeapon.transform.localRotation = Quaternion.identity;
 
-        // Equipa automaticamente a arma que acabou de pegar
         EquipWeapon(slotIndex);
     }
 
-    // A CURA DO ERRO: Método para limpar o slot explicitamente
+    private int ResolveTargetSlot(WeaponController newWeapon)
+    {
+        for (int i = 0; i < weaponSlots.Length; i++)
+        {
+            if (weaponSlots[i] != null && weaponSlots[i].weaponType == newWeapon.weaponType)
+                return i;
+        }
+
+        int nativeIndex = (int)newWeapon.weaponType;
+        if (nativeIndex >= 0 && nativeIndex < weaponSlots.Length && weaponSlots[nativeIndex] == null)
+            return nativeIndex;
+
+        for (int i = 0; i < weaponSlots.Length; i++)
+        {
+            if (weaponSlots[i] == null)
+                return i;
+        }
+
+        for (int i = 0; i < weaponSlots.Length; i++)
+        {
+            if (weaponSlots[i] != null && weaponSlots[i].gameObject.activeSelf)
+                return i;
+        }
+
+        return 0;
+    }
+
     public void RemoveWeaponFromInventory(WeaponController weaponToRemove)
     {
         for (int i = 0; i < weaponSlots.Length; i++)
         {
-            // Se achar a arma no array, anula o slot
             if (weaponSlots[i] == weaponToRemove)
             {
                 weaponSlots[i] = null;
-                return; // Encerra assim que achar
+                return;
             }
         }
     }

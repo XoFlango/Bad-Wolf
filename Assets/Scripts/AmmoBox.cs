@@ -2,24 +2,52 @@ using UnityEngine;
 
 public class AmmoBox : MonoBehaviour
 {
-    [Header("ConfiguraÁ„o")]
-    public WeaponType ammoType; // Escolha no Inspector: AR, Shotgun, etc.
+    [Header("Configura√ß√£o")]
+    public WeaponType ammoType;
     public int ammoAmount = 30;
+    public bool autoReloadActiveEmptyWeapon = true;
+
+    [Header("√Åudio (Opcional)")]
+    public AudioClip pickupSound;
 
     private void OnTriggerEnter2D(Collider2D collision)
     {
-        if (collision.CompareTag("Player"))
+        if (!collision.CompareTag("Player")) return;
+
+        PlayerAmmoInventory ammoInventory = collision.GetComponent<PlayerAmmoInventory>()
+            ?? collision.GetComponentInParent<PlayerAmmoInventory>();
+
+        if (ammoInventory == null) return;
+
+        ammoInventory.AddAmmo(ammoType, ammoAmount);
+
+        if (pickupSound != null)
         {
-            // Tenta achar o bolso de muniÁ„o do player
-            PlayerAmmoInventory ammoInventory = collision.GetComponent<PlayerAmmoInventory>();
+            AudioSource playerAudio = collision.GetComponent<AudioSource>()
+                ?? collision.GetComponentInParent<AudioSource>();
+            if (playerAudio != null)
+                playerAudio.PlayOneShot(pickupSound, 0.7f);
+            else
+                AudioSource.PlayClipAtPoint(pickupSound, transform.position, 0.7f);
+        }
 
-            if (ammoInventory != null)
+        if (autoReloadActiveEmptyWeapon)
+        {
+            WeaponInventory inv = collision.GetComponent<WeaponInventory>()
+                ?? collision.GetComponentInParent<WeaponInventory>();
+            if (inv != null && inv.weaponSlots != null)
             {
-                ammoInventory.AddAmmo(ammoType, ammoAmount);
-
-                // Som de coleta aqui (Ex: SoundManager.Play("AmmoPickup"))
-                Destroy(gameObject);
+                foreach (WeaponController weapon in inv.weaponSlots)
+                {
+                    if (weapon != null && weapon.gameObject.activeInHierarchy &&
+                        weapon.weaponType == ammoType && weapon.currentAmmo <= 0)
+                    {
+                        weapon.TryReload();
+                    }
+                }
             }
         }
+
+        Destroy(gameObject);
     }
 }

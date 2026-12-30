@@ -25,7 +25,7 @@ Transform:
   m_GameObject: {fileID: 1490047076747164849}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0.727, y: 0.122, z: 0}
+  m_LocalPosition: {x: 0.76, y: 0.07, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -117,7 +117,7 @@ SpriteRenderer:
   m_SortingLayer: 0
   m_SortingOrder: 0
   m_MaskInteraction: 0
-  m_Sprite: {fileID: -3294788082675926453, guid: 7595794fb5b5797498b555373b4abdc0, type: 3}
+  m_Sprite: {fileID: -7817827962775433995, guid: 919fb04da6836f841bdd5e415a333a27, type: 3}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_FlipX: 0
   m_FlipY: 0
@@ -165,13 +165,13 @@ BoxCollider2D:
   m_SpriteTilingProperty:
     border: {x: 0, y: 0, z: 0, w: 0}
     pivot: {x: 0.5, y: 0.5}
-    oldSize: {x: 1.5, y: 0.5625}
+    oldSize: {x: 1.5, y: 0.6875}
     newSize: {x: 1.5, y: 0.5625}
     adaptiveTilingThreshold: 0.5
     drawMode: 0
     adaptiveTiling: 0
   m_AutoTiling: 0
-  m_Size: {x: 1.5, y: 0.5625}
+  m_Size: {x: 1.5, y: 0.6875}
   m_EdgeRadius: 0
 --- !u!114 &-5534626253653898716
 MonoBehaviour:
@@ -225,12 +225,13 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: ee4df24ee83a49b4bb8e017cce316bbd, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  iconUI: {fileID: 0}
+  iconUI: {fileID: 21300000, guid: 4598f7bf146927d489bd53b15b77ede6, type: 3}
   weaponType: 1
   projectilePrefab: {fileID: 5853217788186038540, guid: 2eac42050b48df140a2bc12fde939c63, type: 3}
   firePoint: {fileID: 4223038476838854530}
   fireRate: 2
   damage: 10
+  bulletSpread: 3
   shootSound: {fileID: 8300000, guid: 882045ca868c86242866c9e16d1d963a, type: 3}
   reloadSound: {fileID: 8300000, guid: 5c690a3ba52b2f542a9d466b0a091994, type: 3}
   maxAmmo: 30

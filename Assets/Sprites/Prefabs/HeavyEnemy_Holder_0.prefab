@@ -16,6 +16,7 @@ GameObject:
   - component: {fileID: -7429400744066235604}
   - component: {fileID: 6628894484967711692}
   - component: {fileID: -18958820301139778}
+  - component: {fileID: 2948968698570139887}
   m_Layer: 7
   m_Name: HeavyEnemy_Holder_0
   m_TagString: Enemy
@@ -87,7 +88,7 @@ SpriteRenderer:
   m_SortingLayer: 0
   m_SortingOrder: 2
   m_MaskInteraction: 0
-  m_Sprite: {fileID: -4890358091030205808, guid: 60e1eb64da375b24c94146122db40d16, type: 3}
+  m_Sprite: {fileID: -5059636325129314722, guid: de99ce39810cbcb42b6b37658873dde3, type: 3}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_FlipX: 0
   m_FlipY: 0
@@ -118,7 +119,7 @@ MonoBehaviour:
   deathSound: {fileID: 8300000, guid: 1f1a1264929698f4f9282bb1c4e589a7, type: 3}
   corpsePrefab: {fileID: 3753965130860536194, guid: f24c421c5e1725f48a6e965412492015, type: 3}
   corpseLifetime: 5
-  spriteRenderer: {fileID: 0}
+  spriteRenderer: {fileID: 1892600814366598454}
 --- !u!114 &2986185751161801259
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -208,6 +209,7 @@ MonoBehaviour:
     serializedVersion: 2
     m_Bits: 1024
   colisorRaio: 0.5
+  enemyAnimator: {fileID: 2948968698570139887}
   isAIActive: 1
 --- !u!70 &-18958820301139778
 CapsuleCollider2D:
@@ -244,5 +246,27 @@ CapsuleCollider2D:
   m_CompositeOperation: 0
   m_CompositeOrder: 0
   m_Offset: {x: 0, y: 0}
-  m_Size: {x: 1, y: 1.9375}
+  m_Size: {x: 1.15, y: 1.5}
   m_Direction: 0
+--- !u!95 &2948968698570139887
+Animator:
+  serializedVersion: 7
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5417889542000842624}
+  m_Enabled: 1
+  m_Avatar: {fileID: 0}
+  m_Controller: {fileID: 9100000, guid: 677e6b5993afefa409cd67d12e1ca5dd, type: 2}
+  m_CullingMode: 0
+  m_UpdateMode: 0
+  m_ApplyRootMotion: 0
+  m_LinearVelocityBlending: 0
+  m_StabilizeFeet: 0
+  m_AnimatePhysics: 0
+  m_WarningMessage: 
+  m_HasTransformHierarchy: 1
+  m_AllowConstantClipSamplingOptimization: 1
+  m_KeepAnimatorStateOnDisable: 0
+  m_WriteDefaultValuesOnDisable: 0

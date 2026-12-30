@@ -2,29 +2,36 @@ using UnityEngine;
 
 public class EnemyAI : MonoBehaviour
 {
-    [Header("Configurações Base")]
+    [Header("ConfiguraÃ§Ãµes Base")]
     public float baseSpeed = 3f;
 
-    [Tooltip("Variação aleatória na velocidade. Ex: 0.5 faz a velocidade variar de 2.5 a 3.5.")]
+    [Tooltip("VariaÃ§Ã£o aleatÃ³ria na velocidade. Ex: 0.5 faz a velocidade variar de 2.5 a 3.5.")]
     public float speedVariance = 0.5f;
     public float stoppingDistance = 0.8f;
 
-    // Esta é a velocidade real e única que este inimigo sorteou para a vida dele
+    // Esta Ã© a velocidade real e Ãºnica que este inimigo sorteou para a vida dele
     private float currentSpeed;
 
-    [Header("Campo de Visão")]
+    [Header("Campo de VisÃ£o")]
     public float visionRadius = 7f;
     public bool isAlert = false;
 
-    [Header("Sistema de Colisão")]
+    [Header("Sistema de ColisÃ£o")]
     public LayerMask obstacleLayer;
     public float colisorRaio = 0.3f;
+
+    [Header("AnimaÃ§Ã£o Direcional")]
+    public Animator enemyAnimator;
 
     private Transform player;
     private Rigidbody2D rb;
     public bool isAIActive = true;
+    private bool isFacingRight = true;
 
-    // Estados da Bússola
+    private static readonly int AnimFacingRight = Animator.StringToHash("FacingRight");
+    private static readonly int AnimIsMoving = Animator.StringToHash("IsMoving");
+
+    // Estados da BÃºssola
     private bool isAvoiding = false;
     private Vector2 lockedDirection;
     private Vector2[] compass = {
@@ -38,19 +45,29 @@ public class EnemyAI : MonoBehaviour
 
         // ================================================================
         // O SORTEIO DE VELOCIDADE
-        // Cada inimigo calcula sua própria velocidade assim que nasce
+        // Cada inimigo calcula sua prÃ³pria velocidade assim que nasce
         // ================================================================
         currentSpeed = baseSpeed + Random.Range(-speedVariance, speedVariance);
 
+        if (enemyAnimator == null)
+        {
+            enemyAnimator = GetComponentInChildren<Animator>();
+        }
+
         GameObject playerObj = GameObject.FindGameObjectWithTag("Player");
         if (playerObj != null) player = playerObj.transform;
+
+        UpdateDirectionalAnimator(Vector2.zero);
     }
 
     void FixedUpdate()
     {
+        if (rb == null) return;
+
         if (!isAIActive || player == null)
         {
             rb.linearVelocity = Vector2.zero;
+            UpdateDirectionalAnimator(Vector2.zero);
             return;
         }
 
@@ -61,12 +78,37 @@ public class EnemyAI : MonoBehaviour
             isAlert = false;
             isAvoiding = false;
             rb.linearVelocity = Vector2.zero;
+            UpdateDirectionalAnimator(Vector2.zero);
             return;
         }
 
         isAlert = true;
 
         ExecuteCompassMovement(distToPlayer);
+        UpdateDirectionalAnimator(rb.linearVelocity);
+    }
+
+    void UpdateDirectionalAnimator(Vector2 velocity)
+    {
+        if (enemyAnimator == null) return;
+
+        bool isMoving = velocity.sqrMagnitude > 0.01f;
+
+        if (Mathf.Abs(velocity.x) > 0.05f)
+        {
+            isFacingRight = velocity.x > 0f;
+        }
+        else if (isAlert && player != null)
+        {
+            float dx = player.position.x - transform.position.x;
+            if (Mathf.Abs(dx) > 0.1f)
+            {
+                isFacingRight = dx > 0f;
+            }
+        }
+
+        enemyAnimator.SetBool(AnimFacingRight, isFacingRight);
+        enemyAnimator.SetBool(AnimIsMoving, isMoving);
     }
 
     void ExecuteCompassMovement(float distToPlayer)
@@ -88,7 +130,7 @@ public class EnemyAI : MonoBehaviour
             if (faceCheck.collider == null)
             {
                 isAvoiding = false;
-                // Substituímos o "speed" antigo pela velocidade sorteada "currentSpeed"
+                // SubstituÃ­mos o "speed" antigo pela velocidade sorteada "currentSpeed"
                 rb.linearVelocity = dirToPlayer * currentSpeed;
                 return;
             }
@@ -108,7 +150,7 @@ public class EnemyAI : MonoBehaviour
             }
         }
 
-        // Substituímos o "speed" antigo pela velocidade sorteada "currentSpeed"
+        // SubstituÃ­mos o "speed" antigo pela velocidade sorteada "currentSpeed"
         rb.linearVelocity = lockedDirection * currentSpeed;
     }
 

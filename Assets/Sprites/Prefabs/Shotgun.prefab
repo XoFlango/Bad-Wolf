@@ -87,7 +87,7 @@ SpriteRenderer:
   m_SortingLayer: 0
   m_SortingOrder: 0
   m_MaskInteraction: 0
-  m_Sprite: {fileID: -2408530018317867212, guid: 45a6580a9fa23ac44b43ce01e745870e, type: 3}
+  m_Sprite: {fileID: -1297575013497137059, guid: d2b39ee181e334b4985be74c0ec3f4d5, type: 3}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_FlipX: 0
   m_FlipY: 0
@@ -135,13 +135,13 @@ BoxCollider2D:
   m_SpriteTilingProperty:
     border: {x: 0, y: 0, z: 0, w: 0}
     pivot: {x: 0.5, y: 0.5}
-    oldSize: {x: 1.5, y: 0.375}
+    oldSize: {x: 1.5, y: 0.625}
     newSize: {x: 1.5, y: 0.375}
     adaptiveTilingThreshold: 0.5
     drawMode: 0
     adaptiveTiling: 0
   m_AutoTiling: 0
-  m_Size: {x: 1.5, y: 0.375}
+  m_Size: {x: 1.5, y: 0.625}
   m_EdgeRadius: 0
 --- !u!114 &-519467948066836361
 MonoBehaviour:
@@ -215,12 +215,13 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: ee4df24ee83a49b4bb8e017cce316bbd, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  iconUI: {fileID: 0}
+  iconUI: {fileID: 21300000, guid: bed611d6448b65041bf61531d951be7e, type: 3}
   weaponType: 2
   projectilePrefab: {fileID: 5853217788186038540, guid: 2eac42050b48df140a2bc12fde939c63, type: 3}
   firePoint: {fileID: 5250728307298327156}
   fireRate: 0.8
   damage: 10
+  bulletSpread: 3
   shootSound: {fileID: 8300000, guid: 3b202251dc35fad4fa265063c1437649, type: 3}
   reloadSound: {fileID: 8300000, guid: 5c690a3ba52b2f542a9d466b0a091994, type: 3}
   maxAmmo: 6
@@ -297,7 +298,7 @@ Transform:
   m_GameObject: {fileID: 3004270525175716745}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0.774, y: 0.055, z: 0}
+  m_LocalPosition: {x: 0.76, y: 0.16, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []

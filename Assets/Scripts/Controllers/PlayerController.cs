@@ -8,6 +8,8 @@ public class PlayerController : MonoBehaviour
     // ARRASTE O OBJETO FILHO "VISUALS" PARA AQUI. 
     public Transform visualTransform;
     public Transform weaponHolder;
+    public Animator characterAnimator;
+    public bool useAsymmetricDirectionalSprites = true;
 
     [Header("Arremesso")]
     // Nota: A força agora é definida na Arma, mas mantemos aqui caso use para itens genéricos
@@ -37,6 +39,11 @@ public class PlayerController : MonoBehaviour
     private bool isFacingRight = true;
     private bool isFlipping = false;
 
+    private static readonly int AnimFacingRight = Animator.StringToHash("FacingRight");
+    private static readonly int AnimIsMoving = Animator.StringToHash("IsMoving");
+    private static readonly int AnimIsRunning = Animator.StringToHash("IsRunning");
+    private static readonly int AnimDash = Animator.StringToHash("Dash");
+
     [Header("Interação")]
     private GameObject currentItem = null;
     private bool isCarrying = false;
@@ -53,12 +60,23 @@ public class PlayerController : MonoBehaviour
             visualTransform = transform;
 
         defaultScale = visualTransform.localScale;
+
+        if (characterAnimator == null)
+            characterAnimator = visualTransform.GetComponentInChildren<Animator>();
+
+        if (useAsymmetricDirectionalSprites && characterAnimator != null)
+            defaultScale = new Vector3(Mathf.Abs(defaultScale.x), defaultScale.y, defaultScale.z);
     }
 
     void Update()
     {
 
-        if (DialogueUI.isDialogueActive) return;
+        if (DialogueUI.isDialogueActive)
+        {
+            movement = Vector2.zero;
+            UpdateDirectionalAnimator(false);
+            return;
+        }
         // 1. Captura o input de movimento
         movement.x = Input.GetAxisRaw("Horizontal");
         movement.y = Input.GetAxisRaw("Vertical");
@@ -72,12 +90,21 @@ public class PlayerController : MonoBehaviour
         // 2. Impede movimento diagonal puro (opcional do seu design)
         if (movement.x != 0) movement.y = 0;
 
-        // 3. Lógica de Flip
-        if (movement.x < 0 && isFacingRight) Flip();
-        else if (movement.x > 0 && !isFacingRight) Flip();
+        // 3. Lógica de orientação / Flip (respeita sprites assimétricos sem espelhar escala X)
+        if (useAsymmetricDirectionalSprites && characterAnimator != null)
+        {
+            if (movement.x < 0) isFacingRight = false;
+            else if (movement.x > 0) isFacingRight = true;
+            UpdateDirectionalAnimator(movement.sqrMagnitude > 0.01f);
+        }
+        else
+        {
+            if (movement.x < 0 && isFacingRight) Flip();
+            else if (movement.x > 0 && !isFacingRight) Flip();
 
-        // 4. Lógica do Waddle
-        HandleWaddle();
+            // 4. Lógica do Waddle
+            HandleWaddle();
+        }
 
         // 5. Interação
         if (Input.GetKeyDown(KeyCode.Space) && !isCarrying && interactableItem != null)
@@ -151,6 +178,30 @@ public class PlayerController : MonoBehaviour
                 defaultScale.z
             );
         }
+    }
+
+    private void UpdateDirectionalAnimator(bool isMoving)
+    {
+        if (characterAnimator == null || !useAsymmetricDirectionalSprites) return;
+
+        // Nunca inverte localScale.x para manter o lado cibernético/orgânico correto
+        visualTransform.localScale = new Vector3(Mathf.Abs(defaultScale.x), defaultScale.y, defaultScale.z);
+        visualTransform.localRotation = Quaternion.identity;
+
+        characterAnimator.SetBool(AnimFacingRight, isFacingRight);
+        characterAnimator.SetBool(AnimIsMoving, isMoving);
+    }
+
+    public void SetRunning(bool isRunning)
+    {
+        if (characterAnimator != null)
+            characterAnimator.SetBool(AnimIsRunning, isRunning);
+    }
+
+    public void TriggerDash()
+    {
+        if (characterAnimator != null)
+            characterAnimator.SetTrigger(AnimDash);
     }
 
     void Flip()

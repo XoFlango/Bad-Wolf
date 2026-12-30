@@ -2,7 +2,18 @@ using UnityEngine;
 using System.Collections;
 using Unity.Cinemachine;
 
-public enum WeaponType { Pistol = 0, AssaultRifle = 1, Shotgun = 2 }
+public enum WeaponType
+{
+    Pistol = 0,
+    AssaultRifle = 1,
+    Shotgun = 2,
+    SMG = 3,
+    SniperRifle = 4,
+    Crossbow = 5,
+    RocketLauncher = 6,
+    Minigun = 7,
+    GrenadeLauncher = 8
+}
 
 [RequireComponent(typeof(Rigidbody2D))]
 [RequireComponent(typeof(Collider2D))]
@@ -11,7 +22,7 @@ public class WeaponController : MonoBehaviour
     [Header("Interface")]
     public Sprite iconUI;
 
-    [Header("Configuração Geral")]
+    [Header("ConfiguraÃ§Ã£o Geral")]
     public WeaponType weaponType;
     public GameObject projectilePrefab;
     public Transform firePoint;
@@ -20,15 +31,15 @@ public class WeaponController : MonoBehaviour
     public float fireRate = 0.5f;
     public int damage = 10;
 
-    [Header("Precisão (Spread)")]
-    [Tooltip("Graus de variação do tiro. 0 = laser perfeito. 5 = espalhamento leve.")]
+    [Header("PrecisÃ£o (Spread)")]
+    [Tooltip("Graus de variaÃ§Ã£o do tiro. 0 = laser perfeito. 5 = espalhamento leve.")]
     public float bulletSpread = 3f;
 
-    [Header("Áudio")]
+    [Header("Ãudio")]
     public AudioClip shootSound;
     public AudioClip reloadSound;
 
-    [Header("Munição e Recarga")]
+    [Header("MuniÃ§Ã£o e Recarga")]
     public int maxAmmo = 30;
     public int currentAmmo;
     public float reloadDuration = 2.0f;
@@ -41,6 +52,11 @@ public class WeaponController : MonoBehaviour
     public float spreadAngle = 15f;
     public float kickbackForce = 5f;
 
+    [Header("Explosivos (Foguete / Granada)")]
+    public float explosionRadius = 2.8f;
+    public GameObject explosionPrefab;
+    public GameObject smokeTrailPrefab;
+
     [Header("Arremesso (Throw)")]
     public float throwForce = 15f;
     public float throwSpin = 720f;
@@ -48,21 +64,39 @@ public class WeaponController : MonoBehaviour
 
     // Estados Internos
     private float nextFireTime = 0f;
+    private float pickupAllowedTime = 0f;
     private bool isEquipped = false;
     private Rigidbody2D rb;
     private Collider2D col;
     private CinemachineImpulseSource impulseSource;
 
-    private bool IsAutomatic => weaponType == WeaponType.AssaultRifle;
+    private bool IsAutomatic =>
+        weaponType == WeaponType.AssaultRifle ||
+        weaponType == WeaponType.SMG ||
+        weaponType == WeaponType.Minigun;
 
     void Awake()
     {
-        rb = GetComponent<Rigidbody2D>();
-        col = GetComponent<Collider2D>();
-        impulseSource = GetComponent<CinemachineImpulseSource>();
+        EnsureComponents();
         currentAmmo = maxAmmo;
+    }
 
-        // Removemos a criação do AudioSource na arma! Agora a responsabilidade é do Player.
+    void Start()
+    {
+        RefreshAmmoInventory();
+    }
+
+    private void EnsureComponents()
+    {
+        if (rb == null) rb = GetComponent<Rigidbody2D>();
+        if (col == null) col = GetComponent<Collider2D>();
+        if (impulseSource == null) impulseSource = GetComponent<CinemachineImpulseSource>();
+    }
+
+    private void RefreshAmmoInventory()
+    {
+        if (playerAmmoInv == null && transform.parent != null)
+            playerAmmoInv = transform.parent.GetComponentInParent<PlayerAmmoInventory>();
     }
 
     void Update()
@@ -74,15 +108,11 @@ public class WeaponController : MonoBehaviour
         HandleReload();
     }
 
-    // --- NOVA FUNÇÃO: Busca o Áudio do Player ---
     private AudioSource GetPlayerAudio()
     {
         if (transform.parent == null) return null;
 
-        // Procura o AudioSource no Player
-        AudioSource playerAudio = transform.parent.GetComponent<AudioSource>();
-
-        // Se o Player não tiver um, cria um silenciosamente
+        AudioSource playerAudio = transform.parent.GetComponentInParent<AudioSource>();
         if (playerAudio == null)
         {
             playerAudio = transform.parent.gameObject.AddComponent<AudioSource>();
@@ -105,9 +135,9 @@ public class WeaponController : MonoBehaviour
                 Shoot();
                 nextFireTime = Time.time + fireRate;
             }
-            else
+            else if (!TryReload() && Input.GetButtonDown("Fire1"))
             {
-                Debug.Log("Clic! Sem munição. R para recarregar.");
+                Debug.Log("Clic! Sem muniÃ§Ã£o. R para recarregar.");
             }
         }
     }
@@ -115,11 +145,11 @@ public class WeaponController : MonoBehaviour
     void Shoot()
     {
         currentAmmo--;
+        RefreshAmmoInventory();
 
         int reserve = (playerAmmoInv != null) ? playerAmmoInv.GetAmmoCount(weaponType) : 0;
         Debug.Log($"[ARMA] {weaponType} | Pente: {currentAmmo}/{maxAmmo} | Bolso: {reserve}");
 
-        // --- MUDANÇA: Toca o som de tiro USANDO O PLAYER ---
         if (shootSound != null)
         {
             AudioSource pAudio = GetPlayerAudio();
@@ -130,8 +160,25 @@ public class WeaponController : MonoBehaviour
         {
             case WeaponType.Pistol:
             case WeaponType.AssaultRifle:
-                float randomSpread = Random.Range(-bulletSpread, bulletSpread);
-                SpawnProjectile(Quaternion.Euler(0, 0, randomSpread));
+            case WeaponType.SMG:
+            case WeaponType.Crossbow:
+                FireSingleWithSpread();
+                break;
+
+            case WeaponType.SniperRifle:
+                FireSingleWithSpread();
+                ApplyRecoil(kickbackForce, true);
+                break;
+
+            case WeaponType.Minigun:
+                FireSingleWithSpread();
+                ApplyRecoil(kickbackForce, false);
+                break;
+
+            case WeaponType.RocketLauncher:
+            case WeaponType.GrenadeLauncher:
+                FireSingleWithSpread();
+                ApplyRecoil(kickbackForce, true);
                 break;
 
             case WeaponType.Shotgun:
@@ -140,66 +187,97 @@ public class WeaponController : MonoBehaviour
         }
     }
 
+    private void FireSingleWithSpread()
+    {
+        float randomSpread = Random.Range(-bulletSpread, bulletSpread);
+        SpawnProjectile(Quaternion.Euler(0, 0, randomSpread));
+    }
+
     void SpawnProjectile(Quaternion rotationOffset)
     {
-        if (projectilePrefab && firePoint)
+        if (projectilePrefab == null || firePoint == null) return;
+
+        GameObject projGo = Instantiate(projectilePrefab, firePoint.position, firePoint.rotation * rotationOffset);
+        if (projGo.TryGetComponent(out ProjectileBehavior pb))
         {
-            Instantiate(projectilePrefab, firePoint.position, firePoint.rotation * rotationOffset);
+            pb.Configure(damage, explosionRadius, explosionPrefab, smokeTrailPrefab);
+        }
+        else if (projGo.TryGetComponent(out GrenadeProjectile gp))
+        {
+            gp.Configure(damage, explosionRadius, explosionPrefab, smokeTrailPrefab);
         }
     }
 
     void FireShotgun()
     {
-        for (int i = 0; i < pellets; i++)
+        int count = Mathf.Max(1, pellets);
+        for (int i = 0; i < count; i++)
         {
-            float angleStep = spreadAngle / (pellets - 1);
-            float currentAngle = -spreadAngle / 2 + (angleStep * i);
+            float currentAngle = count == 1
+                ? 0f
+                : -spreadAngle / 2f + (spreadAngle / (count - 1)) * i;
             SpawnProjectile(Quaternion.Euler(0, 0, currentAngle));
         }
-        if (impulseSource) impulseSource.GenerateImpulse();
 
-        if (transform.parent && transform.parent.TryGetComponent(out Rigidbody2D pRb))
+        ApplyRecoil(kickbackForce, true);
+    }
+
+    private void ApplyRecoil(float force, bool cameraShake)
+    {
+        if (cameraShake && impulseSource != null)
+            impulseSource.GenerateImpulse();
+
+        if (force <= 0f || firePoint == null || transform.parent == null) return;
+
+        Vector2 recoilDir = -firePoint.right;
+        if (transform.parent.TryGetComponent(out Rigidbody2D pRb))
         {
-            pRb.AddForce(-firePoint.right * kickbackForce, ForceMode2D.Impulse);
+            pRb.AddForce(recoilDir * force, ForceMode2D.Impulse);
         }
 
-        if (transform.parent != null)
+        PlayerController player = transform.parent.GetComponentInParent<PlayerController>();
+        if (player != null)
         {
-            PlayerController player = transform.parent.GetComponent<PlayerController>();
-
-            if (player != null)
-            {
-                Vector2 recoilDir = -firePoint.right;
-                player.ApplyKnockback(recoilDir, kickbackForce);
-            }
+            player.ApplyKnockback(recoilDir, force);
         }
     }
 
     void HandleReload()
     {
-        if (Input.GetKeyDown(KeyCode.R) && !isReloading)
+        if (Input.GetKeyDown(KeyCode.R))
         {
-            StartCoroutine(ReloadRoutine());
+            TryReload();
         }
+    }
+
+    public bool TryReload()
+    {
+        if (isReloading || transform.parent == null) return false;
+        RefreshAmmoInventory();
+
+        if (playerAmmoInv == null || currentAmmo >= maxAmmo) return false;
+        if (playerAmmoInv.GetAmmoCount(weaponType) <= 0)
+        {
+            Debug.Log($"Sem muniÃ§Ã£o reserva de {weaponType} no inventÃ¡rio!");
+            return false;
+        }
+
+        StartCoroutine(ReloadRoutine());
+        return true;
     }
 
     IEnumerator ReloadRoutine()
     {
         if (transform.parent == null) yield break;
-        if (playerAmmoInv == null) playerAmmoInv = transform.parent.GetComponent<PlayerAmmoInventory>();
+        RefreshAmmoInventory();
 
-        if (playerAmmoInv == null || currentAmmo == maxAmmo) yield break;
+        if (playerAmmoInv == null || currentAmmo >= maxAmmo) yield break;
 
         int needed = maxAmmo - currentAmmo;
-        if (playerAmmoInv.GetAmmoCount(weaponType) <= 0)
-        {
-            Debug.Log("Sem munição reserva no inventário!");
-            yield break;
-        }
+        if (playerAmmoInv.GetAmmoCount(weaponType) <= 0) yield break;
 
         isReloading = true;
 
-        // --- MUDANÇA: Toca o som de recarga USANDO O PLAYER ---
         if (reloadSound != null)
         {
             AudioSource pAudio = GetPlayerAudio();
@@ -216,28 +294,36 @@ public class WeaponController : MonoBehaviour
 
     public void PerformThrow(Vector2 direction)
     {
-        Disconnect();
+        Disconnect(false);
         rb.linearVelocity = direction * throwForce;
         rb.angularVelocity = -throwSpin;
     }
 
     public void PerformDrop(Vector3 dropPosition)
     {
-        Disconnect();
+        Disconnect(true);
         transform.position = dropPosition;
         rb.linearVelocity = new Vector2(Random.Range(-0.5f, 0.5f), 0);
     }
 
-    void Disconnect()
+    void Disconnect(bool keepTriggerPickup)
     {
+        EnsureComponents();
         StopAllCoroutines();
         isReloading = false;
+        pickupAllowedTime = Time.time + 0.65f;
 
         transform.parent = null;
         isEquipped = false;
-        rb.bodyType = RigidbodyType2D.Dynamic;
-        rb.gravityScale = 0;
-        col.isTrigger = false;
+        gameObject.SetActive(true);
+        if (rb != null)
+        {
+            rb.bodyType = RigidbodyType2D.Dynamic;
+            rb.gravityScale = 0;
+            rb.linearDamping = 4f;
+        }
+        if (col != null)
+            col.isTrigger = keepTriggerPickup;
     }
 
     void OnDisable()
@@ -259,19 +345,24 @@ public class WeaponController : MonoBehaviour
 
     void OnTriggerEnter2D(Collider2D other)
     {
-        if (!isEquipped && other.CompareTag("Player"))
+        if (!isEquipped && Time.time >= pickupAllowedTime && other.CompareTag("Player"))
         {
+            EnsureComponents();
             if (other.TryGetComponent(out WeaponInventory inventory))
             {
-                rb.bodyType = RigidbodyType2D.Kinematic;
-                rb.linearVelocity = Vector2.zero;
-                rb.angularVelocity = 0;
-                col.isTrigger = true;
+                if (rb != null)
+                {
+                    rb.bodyType = RigidbodyType2D.Kinematic;
+                    rb.linearVelocity = Vector2.zero;
+                    rb.angularVelocity = 0;
+                    rb.linearDamping = 0f;
+                }
+                if (col != null) col.isTrigger = true;
 
                 inventory.CollectWeapon(this);
                 isEquipped = true;
 
-                playerAmmoInv = other.GetComponent<PlayerAmmoInventory>();
+                playerAmmoInv = other.GetComponent<PlayerAmmoInventory>() ?? other.GetComponentInParent<PlayerAmmoInventory>();
             }
         }
     }

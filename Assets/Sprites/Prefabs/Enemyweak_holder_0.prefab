@@ -16,6 +16,7 @@ GameObject:
   - component: {fileID: -7396437425473555839}
   - component: {fileID: -5702751173848796806}
   - component: {fileID: 4747002864216984139}
+  - component: {fileID: 5157135053981383179}
   m_Layer: 7
   m_Name: Enemyweak_holder_0
   m_TagString: Enemy
@@ -87,7 +88,7 @@ SpriteRenderer:
   m_SortingLayer: 0
   m_SortingOrder: 2
   m_MaskInteraction: 0
-  m_Sprite: {fileID: -822452406927367322, guid: 0de5d99bc8adb5c4a83b2ad852adba2d, type: 3}
+  m_Sprite: {fileID: 7055046102691357483, guid: dce9f3a33bd06dd458bb17ad8f5140d7, type: 3}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_FlipX: 0
   m_FlipY: 0
@@ -118,7 +119,7 @@ MonoBehaviour:
   deathSound: {fileID: 8300000, guid: 1f1a1264929698f4f9282bb1c4e589a7, type: 3}
   corpsePrefab: {fileID: 3753965130860536194, guid: f24c421c5e1725f48a6e965412492015, type: 3}
   corpseLifetime: 5
-  spriteRenderer: {fileID: 0}
+  spriteRenderer: {fileID: 2404595173673265011}
 --- !u!50 &-4244759531915022376
 Rigidbody2D:
   serializedVersion: 5
@@ -208,6 +209,7 @@ MonoBehaviour:
     serializedVersion: 2
     m_Bits: 1024
   colisorRaio: 0.5
+  enemyAnimator: {fileID: 5157135053981383179}
   isAIActive: 1
 --- !u!70 &4747002864216984139
 CapsuleCollider2D:
@@ -243,6 +245,28 @@ CapsuleCollider2D:
   m_UsedByEffector: 0
   m_CompositeOperation: 0
   m_CompositeOrder: 0
-  m_Offset: {x: 0, y: 0}
-  m_Size: {x: 1, y: 0.8125}
+  m_Offset: {x: 0, y: -0.05}
+  m_Size: {x: 0.9, y: 1.25}
   m_Direction: 0
+--- !u!95 &5157135053981383179
+Animator:
+  serializedVersion: 7
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3155951212165488762}
+  m_Enabled: 1
+  m_Avatar: {fileID: 0}
+  m_Controller: {fileID: 9100000, guid: 410b5d7c0d584534c88a3bdfe871322a, type: 2}
+  m_CullingMode: 0
+  m_UpdateMode: 0
+  m_ApplyRootMotion: 0
+  m_LinearVelocityBlending: 0
+  m_StabilizeFeet: 0
+  m_AnimatePhysics: 0
+  m_WarningMessage: 
+  m_HasTransformHierarchy: 1
+  m_AllowConstantClipSamplingOptimization: 1
+  m_KeepAnimatorStateOnDisable: 0
+  m_WriteDefaultValuesOnDisable: 0
